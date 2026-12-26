@@ -1427,7 +1427,7 @@ impl ReaderBuilder {
         let header = self.format.header as usize;
 
         let (start, end) = match self.bounds {
-            Some((start, end)) => (start + header, end + header),
+            Some((start, end)) => (start + header, end.saturating_add(header)),
             None => (header, usize::MAX),
         };
 
@@ -1994,6 +1994,17 @@ mod tests {
         // the call to .value() will panic.
         let result = std::panic::catch_unwind(|| city.value(13));
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_csv_with_header_and_open_ended_bounds() {
+        let schema = Arc::new(Schema::new(vec![Field::new("a", DataType::Int64, false)]));
+        let mut csv = ReaderBuilder::new(schema)
+            .with_header(true)
+            .with_bounds(1, usize::MAX)
+            .build(Cursor::new("a\n1\n2\n3\n"))
+            .unwrap();
+        assert_eq!(csv.next().unwrap().unwrap().num_rows(), 2);
     }
 
     #[test]
