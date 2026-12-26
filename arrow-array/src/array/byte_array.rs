@@ -255,11 +255,10 @@ impl<T: ByteArrayType> GenericByteArray<T> {
         let iter = iter.into_iter();
         // The size hint is only used to pre-allocate: an iterator is free to yield
         // a different number of items than it reports.
-        let (lower, upper) = iter.size_hint();
-        let capacity = upper.unwrap_or(lower);
+        let (lower, _) = iter.size_hint();
 
         let mut offsets = MutableBuffer::new(
-            capacity
+            lower
                 .saturating_add(1)
                 .saturating_mul(std::mem::size_of::<T::Offset>()),
         );
@@ -670,6 +669,12 @@ mod tests {
         let array = StringArray::from_iter_values(too_large_upper_bound);
         assert_eq!(array.len(), 3);
         assert_eq!(array.value(2), "v2");
+
+        // Upper bound that cannot be allocated:
+        let huge_upper_bound = (0..usize::MAX).take_while(|i| *i < 3);
+        assert_eq!(huge_upper_bound.size_hint(), (0, Some(usize::MAX)));
+        let array = StringArray::from_iter_values(huge_upper_bound.map(|i| format!("v{i}")));
+        assert_eq!(array.len(), 3);
     }
 
     #[test]
