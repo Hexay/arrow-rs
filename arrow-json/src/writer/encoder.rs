@@ -481,9 +481,12 @@ fn encode_string(s: &str, out: &mut Vec<u8>) {
 }
 
 fn encode_binary(bytes: &[u8], out: &mut Vec<u8>) {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+
+    out.reserve(2 * bytes.len() + 2);
     out.push(b'"');
     for byte in bytes {
-        write!(out, "{byte:02x}").unwrap();
+        out.extend_from_slice(&[HEX[(byte >> 4) as usize], HEX[(byte & 15) as usize]]);
     }
     out.push(b'"');
 }
@@ -910,11 +913,6 @@ where
     B: ArrayAccessor<Item = &'a [u8]>,
 {
     fn encode(&mut self, idx: usize, out: &mut Vec<u8>) {
-        out.push(b'"');
-        for byte in self.0.value(idx) {
-            // this write is infallible
-            write!(out, "{byte:02x}").unwrap();
-        }
-        out.push(b'"');
+        encode_binary(self.0.value(idx), out);
     }
 }
